@@ -86,6 +86,29 @@ describe("sales CRUD", () => {
     expect(j.total_cost).toBe(1000);
   });
 
+  it("stores, updates and clears collection_date", async () => {
+    const send = (path: string, method: string, body: unknown) => SELF.fetch(`https://example.com/api${path}`, {
+      method, headers: { "content-type": "application/json", cookie: ctx.cookie }, body: JSON.stringify(body),
+    });
+    const base = {
+      season_id: ctx.seasonId, sale_date: "2026-01-15",
+      crop_type_id: ctx.cropTypeId, crop_variety_id: ctx.varietyId,
+      quantity: 100, unit_price: 25, total_revenue: 2500,
+    };
+    expect((await (await send("/sales", "POST", base)).json() as any).collection_date).toBeNull();
+    expect((await send("/sales", "POST", { ...base, collection_date: "15.02.2026" })).status).toBe(400);
+
+    const sale = await (await send("/sales", "POST", { ...base, collection_date: "2026-02-15" })).json() as any;
+    expect(sale.collection_date).toBe("2026-02-15");
+    expect(sale.sale_date).toBe("2026-01-15");
+
+    const patch = async (body: unknown) => await (await send(`/sales/${sale.id}`, "PATCH", body)).json() as any;
+    expect((await patch({ collection_date: "2026-02-20" })).collection_date).toBe("2026-02-20");
+    expect((await patch({ buyer: "Manav" })).collection_date).toBe("2026-02-20");
+    expect((await send(`/sales/${sale.id}`, "PATCH", { collection_date: "yarın" })).status).toBe(400);
+    expect((await patch({ collection_date: null })).collection_date).toBeNull();
+  });
+
   it("DELETE removes", async () => {
     const c = await SELF.fetch("https://example.com/api/sales", {
       method: "POST", headers: { "content-type": "application/json", cookie: ctx.cookie },

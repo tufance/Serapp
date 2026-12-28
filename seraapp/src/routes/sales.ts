@@ -12,6 +12,7 @@ type Sale = {
   id: number;
   season_id: number;
   sale_date: string;
+  collection_date: string | null;
   crop_type_id: number;
   crop_variety_id: number;
   quantity: number;
@@ -50,6 +51,7 @@ salesRouter.post("/sales", async (c) => {
   if (!body) return c.json({ error: "body required" }, 400);
   if (typeof body.season_id !== "number") return c.json({ error: "season_id required" }, 400);
   if (!DATE_RE.test(body.sale_date ?? "")) return c.json({ error: "valid sale_date required" }, 400);
+  if (body.collection_date != null && !DATE_RE.test(body.collection_date)) return c.json({ error: "valid collection_date required" }, 400);
   if (typeof body.crop_type_id !== "number" || typeof body.crop_variety_id !== "number") return c.json({ error: "crop_type_id and crop_variety_id required" }, 400);
   if (typeof body.quantity !== "number" || body.quantity <= 0) return c.json({ error: "quantity must be > 0" }, 400);
   if (typeof body.unit_price !== "number" || body.unit_price < 0) return c.json({ error: "unit_price must be >= 0" }, 400);
@@ -61,9 +63,9 @@ salesRouter.post("/sales", async (c) => {
 
   const result = await run(
     c.env.DB,
-    `INSERT INTO sales (season_id, sale_date, crop_type_id, crop_variety_id, quantity, unit_price, total_revenue, unit_cost, total_cost, buyer, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    body.season_id, body.sale_date, body.crop_type_id, body.crop_variety_id,
+    `INSERT INTO sales (season_id, sale_date, collection_date, crop_type_id, crop_variety_id, quantity, unit_price, total_revenue, unit_cost, total_cost, buyer, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    body.season_id, body.sale_date, body.collection_date ?? null, body.crop_type_id, body.crop_variety_id,
     body.quantity, body.unit_price, body.total_revenue,
     body.unit_cost ?? null, body.total_cost ?? null,
     body.buyer?.trim() || null, body.notes?.trim() || null,
@@ -81,6 +83,10 @@ salesRouter.patch("/sales/:id", async (c) => {
 
   const updates: Record<string, unknown> = {};
   if (DATE_RE.test(body.sale_date ?? "")) updates.sale_date = body.sale_date;
+  if (body.collection_date !== undefined) {
+    if (body.collection_date !== null && !DATE_RE.test(body.collection_date)) return c.json({ error: "valid collection_date required" }, 400);
+    updates.collection_date = body.collection_date;
+  }
   if (typeof body.quantity === "number" && body.quantity > 0) updates.quantity = body.quantity;
   if (typeof body.unit_price === "number" && body.unit_price >= 0) updates.unit_price = body.unit_price;
   if (typeof body.total_revenue === "number" && body.total_revenue >= 0) updates.total_revenue = body.total_revenue;
