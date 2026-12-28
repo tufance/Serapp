@@ -807,7 +807,8 @@ async function renderSatislar(body) {
   body.innerHTML = `
     <div class="card">
       <h2>Yeni satış</h2>
-      <label>Tarih</label><input id="sale_date" type="date" value="${today}" />
+      <label>Satış günü</label><input id="sale_date" type="date" value="${today}" />
+      <label>Tahsil günü (ops.)</label><input id="sale_collected" type="date" />
       <label>Tür</label>
       <select id="sale_type">${types.map(t => `<option value="${t.id}">${escape(t.name)}</option>`).join("")}</select>
       <label>Cins</label>
@@ -830,6 +831,7 @@ async function renderSatislar(body) {
             <div>
               <div>${escape(t?.name ?? "?")} · ${escape(v?.name ?? "?")}${r.buyer ? ` → ${escape(r.buyer)}` : ""}</div>
               <div class="meta">${r.sale_date} · ${r.quantity} kg × ₺${r.unit_price.toFixed(2)} = ₺${r.total_revenue.toFixed(2)}</div>
+              <div class="meta">${r.collection_date ? `Tahsil: ${r.collection_date}` : "Tahsil günü girilmedi"}</div>
             </div>
             <div class="row">
               <button class="secondary" data-edit="${r.id}">Düzenle</button>
@@ -867,6 +869,7 @@ async function renderSatislar(body) {
     const payload = {
       season_id: seasonId,
       sale_date: document.getElementById("sale_date").value,
+      collection_date: document.getElementById("sale_collected").value || null,
       crop_type_id: Number(document.getElementById("sale_type").value),
       crop_variety_id: Number(varVal),
       quantity: Number(qty.value),
@@ -901,7 +904,8 @@ async function renderSatislar(body) {
       openModal({
         title: "Satış düzenle",
         body: `
-          <label>Tarih</label><input id="em_date" type="date" value="${r.sale_date}" />
+          <label>Satış günü</label><input id="em_date" type="date" value="${r.sale_date}" />
+          <label>Tahsil günü (ops.)</label><input id="em_collected" type="date" value="${r.collection_date ?? ''}" />
           <label>Miktar (kg)</label><input id="em_qty" type="number" inputmode="decimal" min="0" step="0.01" value="${r.quantity}" />
           <label>Birim fiyat (TL/kg)</label><input id="em_up" type="number" inputmode="decimal" min="0" step="0.01" value="${r.unit_price}" />
           <label>Toplam ciro (TL)</label><input id="em_tr" type="number" inputmode="decimal" min="0" step="0.01" value="${r.total_revenue}" />
@@ -911,6 +915,7 @@ async function renderSatislar(body) {
         onSave: async () => {
           const payload = {
             sale_date: document.getElementById("em_date").value,
+            collection_date: document.getElementById("em_collected").value || null,
             quantity: Number(document.getElementById("em_qty").value),
             unit_price: Number(document.getElementById("em_up").value),
             total_revenue: Number(document.getElementById("em_tr").value),
